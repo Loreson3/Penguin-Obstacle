@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html>
+<head>
+<script src="https://code.jquery.com/jquery-3.7.1.js" integrity="sha256-eKhayi8LEQwp4NKxN+CfCh+3qOVUtJn3QNZ0TciWLP4=" crossorigin="anonymous"></script>
+    <script src="js/sprite.js"></script>
+    
+    <script src="p5.js"></script>
+    <script src="boids.js"></script>
+</head>
+<body style="">
+<canvas id='mycanvas' style="">
+</canvas>
+
+
+<script>
+    const canvas = document.querySelector("canvas");
+    const sprites_to_draw = new Array(2); 
+    var draw_loop_timeout;
+    var img = new Image();
+    
+    sprites_to_draw[0] = new Array(0); //background and 
+    sprites_to_draw[1] = new Array(0); //forground
+
+    const flock = [];
+    
+
+    $( document ).ready(function() {
+        console.log( "Page is now ready" );
+        resize();
+        img.onload = function() {
+            var ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        };
+        //img.src = 'imgs/bk.jpg';
+        draw_loop_timeout = setInterval(draw_loop, 33);
+    });
+
+    window.addEventListener('resize', resize);
+
+    function setup(){
+        createCanvas(window.innerWidth, window.innerHeight);
+        
+        $.getJSON( "Penguins/animationData.json", function( data ) {
+            //sprites_to_draw[1].push( new Sprite(data, 0 ,0, "idleSpin") );
+            //sprites_to_draw[1].push( new Sprite(data, 100 ,100, "idleWave") );
+            sprites_to_draw[1].push( new Sprite(data, 150 ,300, "idle") );
+            for (let i = 0; i < 10; i++) {
+                flock.push(new Boid(data));
+              }
+            function newboid(){
+                flock.push(new Boid(data));
+            }
+        });
+        }
+    
+    
+    function draw_loop(){
+             
+        var background_length = sprites_to_draw[0].length;
+        var forground_length  = sprites_to_draw[1].length;
+        var has_background_changed = false;
+
+        const context = canvas.getContext('2d');
+        context.clearRect(0, 0, canvas.width, canvas.height);
+       
+        //Draw background sprites
+        //Draw forground sprites
+        for(var i = 0; i < forground_length; i++){
+            sprites_to_draw[1][i].draw( { 'has_background_changed' : has_background_changed,
+                                          'key_change' : false
+                                        }
+            );
+        }
+        for (let boid of flock) {
+            //console.log('updating');
+            
+            boid.flock(flock);
+            //context.clearRect(boid.position.x,boid.position.y,50,50);
+            boid.update();
+            boid.edges();
+            //context.clearRect(0, 0, canvas.width, canvas.height);
+            boid.show();
+            if(((sprites_to_draw[1][0].x+170)>boid.position.x&&boid.position.x>sprites_to_draw[1][0].x)&&((sprites_to_draw[1][0].y+150)>boid.position.y&&boid.position.y>sprites_to_draw[1][0].y))
+            { 
+                //console.log("check")
+                reset();
+            }
+          }
+        
+        
+        //lives
+        if(sprites_to_draw[1][0].lives >0){
+            context.font = "50px Arial";
+            context.fillText('Lives: '+ sprites_to_draw[1][0].lives,40,80); 
+
+            context.fillText('Score: '+ sprites_to_draw[1][0].score*10,400,80); 
+        }
+        else if(sprites_to_draw[1][0].lives <=0){
+             context.font = "100px Arial";
+             context.fillText("GameOver!",canvas.width/3, canvas.height/2);
+            sprites_to_draw[1][0].gameover = true;
+            context.fillText('Final Score: '+ sprites_to_draw[1][0].score*10,400,80); 
+        }
+    }
+    function reset()
+        {
+            for (let boid of flock) {
+                boid.position.x = random(0, window.innerWidth);
+                boid.position.y = random(0, window.innerHeight);
+                boid.velocity.x = random(-1, 1);
+                boid.velocity.y = random(-1, 1);
+                boid.acceleration.x = 0;
+                boid.acceleration.y = 0;
+                
+                }
+            sprites_to_draw[1][0].loseLife();
+        }
+    function resize(){
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+    }
+</script>
+
+</body>
+</html>
